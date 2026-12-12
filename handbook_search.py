@@ -67,7 +67,30 @@ def search(question: str) -> List[dict]:
     with rule_id, title, text and source (from the passage's metadata), and score: how close it is,
     from 0 to 1, which is 1 minus the cosine distance Chroma returns.
     """
-    raise NotImplementedError("Module 2: fill in search()")
+    # CGP-6: embed the question using the same model as the passages (RETRIEVAL_QUERY task type)
+    vector = embed_question(question)
+
+    # CGP-7: open the Chroma collection — FileNotFoundError bubbles up if the index is missing
+    collection = open_collection()
+
+    # CGP-8: ask Chroma for the TOP_K nearest passages
+    results = collection.query(query_embeddings=[vector], n_results=TOP_K)
+
+    # CGP-9: build passage dicts, converting cosine distance → similarity score
+    passages = []
+    for distance, metadata in zip(results["distances"][0], results["metadatas"][0]):
+        score = max(0.0, min(1.0, 1.0 - distance))
+        passages.append({
+            "rule_id": metadata["rule_id"],
+            "title":   metadata["title"],
+            "text":    metadata["text"],
+            "source":  metadata["source"],
+            "score":   score,
+        })
+
+    # CGP-10: return best first
+    passages.sort(key=lambda p: p["score"], reverse=True)
+    return passages
 
 
 def found_rule_ids(reply: str, passages: List[dict]) -> List[str]:
@@ -76,4 +99,19 @@ def found_rule_ids(reply: str, passages: List[dict]) -> List[str]:
     A rule ID the search didn't find (for example a made-up FIN-099) is never in the list, so the desk
     never shows it as a source.
     """
-    raise NotImplementedError("Module 2: fill in found_rule_ids()")
+    # CGP-11: the set of IDs the search actually returned — O(1) membership checks
+    found = {p["rule_id"] for p in passages}
+
+    result = []
+    seen = set()
+
+    # CGP-12/13: walk every ID mention in the reply, in order
+    for match in RULE_ID.finditer(reply):
+        rule_id = match.group()
+        # CGP-13: keep it only if the search found it, and only on its first mention
+        if rule_id in found and rule_id not in seen:
+            result.append(rule_id)
+            seen.add(rule_id)
+
+    # CGP-14: return the filtered, deduplicated, first-mention-ordered list
+    return result

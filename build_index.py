@@ -98,7 +98,36 @@ def split_into_rules(text: str) -> list[dict]:
     Return a list of dicts, in handbook order, each with:
     rule_id, title, text, and full_content = f"{rule_id} {title}\n\n{text}" (the text that is embedded).
     """
-    raise NotImplementedError("Module 2: fill in split_into_rules()")
+    # CGP-1: find every rule heading in the text, in order
+    matches = list(RULE_ID_PATTERN.finditer(text))
+
+    rules = []
+    for i, match in enumerate(matches):
+        # CGP-2: rule_id and title come from the two capture groups
+        rule_id = match.group(1)   # e.g. "FIN-001"
+        title   = match.group(2)   # e.g. "Meals"
+
+        # Text starts after the end of this heading line
+        text_start = match.end()
+
+        # Text ends at the start of the next heading, or the end of the document
+        text_end = matches[i + 1].start() if i + 1 < len(matches) else len(text)
+
+        # CGP-3: slice and trim — this is the rule's body, with no next heading inside it
+        rule_text = text[text_start:text_end].strip()
+
+        # CGP-4: full_content is what gets embedded
+        full_content = f"{rule_id} {title}\n\n{rule_text}"
+
+        # CGP-5: append the passage dict
+        rules.append({
+            "rule_id":      rule_id,
+            "title":        title,
+            "text":         rule_text,
+            "full_content": full_content,
+        })
+
+    return rules
 
 
 @traceable(run_type="llm", name="embed_passages")
