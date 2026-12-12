@@ -36,10 +36,21 @@ Some answers come from what **you** built, and some from the full FinnacleDesk y
 For each question, write two or three sentences in your own words, with one real number or file name from your build.
 
 1.
+Module 1: My application follows a sequential process. I basically enter a query, handler.py processes it, and gemini_client.py communicates it to the Gemini application. After that, I recieve the response.I have kept the Gemini logic into another file for future changes, without interfering with the other components.
+
 2.
 3.
+
 4.
+Module 1: It tries once more, it has three chances in total and it waits for more time with each try like 1 second, 2 second etc. If all 3 fail the user sees a simple and polite message asking the user to try again after some time.The app doesnt crash immediately.
+
 5.
+Module 1: Only the question I typed along with a few words telling Gemini what to do. No employee information, including the ID, is provided.The entire information about the employee is fictitious and my API key is stored in a .env file which is not uploaded on Git. If I had used actual data I would have to be extra cautious since anything entered in the question gets sent to Gemini.
+
 6.
 7.
+Module 1: When I asked ,What is FinnacleDesk? it was answered using 44 input tokens and 39 output tokens in 1.43 seconds which makes 83 total tokens and involves only one AI query.These numbers come directly from the Gemini's answer.I do not estimate them.
+
 8.
+Module 1: In Module 1,I made call_gemini(),the call to Gemini,the retries, the token count,and the timings.The chat page, the server, the handler, and the tests were already provided.I did everything in a step-by-step manner (requirements, plan, coding, testing) and added the module-1 tag.The tests resulted in 6 successful ones and 1 skipped.
+
