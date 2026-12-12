@@ -49,4 +49,42 @@ def call_gemini(message_text: str, system_instruction: str) -> dict:
       usage_metadata (prompt_token_count, candidates_token_count, total_token_count);
     - duration: the seconds the call took, including any retries.
     """
-    raise NotImplementedError("Module 1: fill in call_gemini()")
+    # Step 1 ✅ — record wall-clock start so we can report duration including any retries
+    start = time.time()
+
+    # Step 2 ✅ — inner helper carries the @retry decorator so @traceable on the outer
+    # function is untouched.  reraise=True means tenacity re-raises the original exception
+    # after the third failure instead of wrapping it in its own type.
+    @retry(
+        stop=stop_after_attempt(3),
+        wait=wait_exponential(multiplier=1, min=1, max=4),
+        reraise=True,
+    )
+    def _attempt():
+        client = genai.Client(api_key=os.getenv("GEMINI_API_KEY"))
+        return client.models.generate_content(
+            model=MODEL_NAME,
+            contents=message_text,
+            config=types.GenerateContentConfig(system_instruction=system_instruction),
+        )
+
+    # Step 3 ✅ — call the helper; convert any final failure into GeminiAPIError
+    try:
+        response = _attempt()
+    except Exception as exc:
+        raise GeminiAPIError(f"Gemini failed after 3 attempts: {exc}") from exc
+
+    # Step 4 ✅ — reply text, "" when Gemini returns nothing
+    reply = response.text if response.text else ""
+
+    # Step 5 ✅ — real token counts read straight from the response; never estimated
+    meta = response.usage_metadata
+    usage = {
+        "input_tokens":  meta.prompt_token_count,
+        "output_tokens": meta.candidates_token_count,
+        "total_tokens":  meta.total_token_count,
+    }
+
+    # Step 6 ✅ — wall-clock duration and return
+    duration = time.time() - start
+    return {"reply": reply, "usage_metadata": usage, "duration": duration}
