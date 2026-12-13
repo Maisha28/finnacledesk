@@ -1,9 +1,8 @@
 """Module 3b: the guard. It runs before the agent, so a refused message never reaches the AI model."""
 
-import re  # A1
+import re
 
-# A2 — matches E012, e017, etc. Word boundaries prevent partial matches inside longer words.
-_STAFF_ID = re.compile(r"\b[Ee]\d{3}\b")
+STAFF_ID = re.compile(r"\b[Ee]\d{3,4}\b")
 
 
 def refusal_for(text: str, asker_id: str) -> dict | None:
@@ -13,16 +12,10 @@ def refusal_for(text: str, asker_id: str) -> dict | None:
     Return None if the message may go on: it names no staff ID, or only the asker's own.
     Otherwise return {"title": "...", "reason": "..."}, in plain words for the employee.
     """
-    # A3 — find every staff ID mentioned in the message
-    matches = _STAFF_ID.findall(text)
-
-    # A4 — normalise to upper case and compare to the asker's own ID
-    for match in matches:
-        if match.upper() != asker_id.upper():
-            return {
-                "title": "Access refused",
-                "reason": "You can only ask about your own expense claims.",
-            }
-
-    # A5 — no foreign ID found
-    return None
+    others = [m for m in STAFF_ID.findall(text) if m.upper() != asker_id.upper()]
+    if not others:
+        return None
+    return {
+        "title": "Only your own claims",
+        "reason": "You can only see your own expense claims. Other employees' claims are private.",
+    }
