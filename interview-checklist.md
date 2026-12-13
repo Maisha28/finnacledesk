@@ -38,8 +38,9 @@ For each question, write two or three sentences in your own words, with one real
 1.
 Module 1: My application follows a sequential process. I basically enter a query, handler.py processes it, and gemini_client.py communicates it to the Gemini application. After that, I recieve the response.I have kept the Gemini logic into another file for future changes, without interfering with the other components.
 
+
 2.
-3.
+Module 2: I just don't trust what gemini says.It gets matching rules from the company handbook and answers only from those.The rule it uses is showed in the answer.For eg.FIN-001 for meals.It can then be verified.An unknown rule ID that was never obtained by the search like FIN-099 cannot be cited as a source.
 
 4.
 Module 1: It tries once more, it has three chances in total and it waits for more time with each try like 1 second, 2 second etc. If all 3 fail the user sees a simple and polite message asking the user to try again after some time.The app doesnt crash immediately.
@@ -48,9 +49,11 @@ Module 1: It tries once more, it has three chances in total and it waits for mor
 Module 1: Only the question I typed along with a few words telling Gemini what to do. No employee information, including the ID, is provided.The entire information about the employee is fictitious and my API key is stored in a .env file which is not uploaded on Git. If I had used actual data I would have to be extra cautious since anything entered in the question gets sent to Gemini.
 
 6.
+Module 2:I have used two methods.In order to get the matching rules,the process involves comparing the meaning of the question with that of each of the rule and selecting the 5 most similar rules without the need for the literal matching of the words.As far as verifying the rule IDs is concerned,it involved storing the selected IDs in a set.
+
 7.
-Module 1: When I asked ,What is FinnacleDesk? it was answered using 44 input tokens and 39 output tokens in 1.43 seconds which makes 83 total tokens and involves only one AI query.These numbers come directly from the Gemini's answer.I do not estimate them.
+Module 1: When I asked ,What is FinnacleDesk? it was answered using 44 input tokens and 39 output tokens in 1.43 seconds which makes 83 total tokens and involves only one AI query.These numbers come directly from the Gemini's answer.I do not estimate them.                                                                                                           Module 2:Every response requires two queries to Gemini, one to interpret the question for the search and one to generate the response. Module 2 requires more tokens than Module 1 since the guidelines from the handbook are included.
 
 8.
-Module 1: In Module 1,I made call_gemini(),the call to Gemini,the retries, the token count,and the timings.The chat page, the server, the handler, and the tests were already provided.I did everything in a step-by-step manner (requirements, plan, coding, testing) and added the module-1 tag.The tests resulted in 6 successful ones and 1 skipped.
+Module 1: In Module 1,I made call_gemini(),the call to Gemini,the retries, the token count,and the timings.The chat page, the server, the handler, and the tests were already provided.I did everything in a step-by-step manner (requirements, plan, coding, testing) and added the module-1 tag.The tests resulted in 6 successful ones and 1 skipped.                         Module 2:In Module 2,my task was to implement the handbook feature – slicing the handbook to 12 rules, then searching for them and filtering which rule IDs to display as sources.I was provided with everything else, from the chat page to the tests. I figured out what should be done, designed it, coded it, and saved it with the module-2 label.
 
