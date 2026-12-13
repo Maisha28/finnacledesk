@@ -1,6 +1,6 @@
 """The handbook search (Module 2), shared by the desk and, from Module 3, the MCP server.
 
-Given: open_collection() and embed_question(). Yours to fill: search() and found_rule_ids().
+Given: open_collection(), embed_question(), search() and found_rule_ids() (your Module 2 work). Nothing to fill here in Module 3a.
 Nothing here is traced: handler.py traces the search as one step of the message's trace.
 """
 
@@ -67,28 +67,17 @@ def search(question: str) -> List[dict]:
     with rule_id, title, text and source (from the passage's metadata), and score: how close it is,
     from 0 to 1, which is 1 minus the cosine distance Chroma returns.
     """
-    # CGP-6: embed the question using the same model as the passages (RETRIEVAL_QUERY task type)
-    vector = embed_question(question)
-
-    # CGP-7: open the Chroma collection — FileNotFoundError bubbles up if the index is missing
     collection = open_collection()
-
-    # CGP-8: ask Chroma for the TOP_K nearest passages
-    results = collection.query(query_embeddings=[vector], n_results=TOP_K)
-
-    # CGP-9: build passage dicts, converting cosine distance → similarity score
+    results = collection.query(query_embeddings=[embed_question(question)], n_results=TOP_K)
     passages = []
-    for distance, metadata in zip(results["distances"][0], results["metadatas"][0]):
-        score = max(0.0, min(1.0, 1.0 - distance))
+    for metadata, distance in zip(results["metadatas"][0], results["distances"][0]):
         passages.append({
             "rule_id": metadata["rule_id"],
-            "title":   metadata["title"],
-            "text":    metadata["text"],
-            "source":  metadata["source"],
-            "score":   score,
+            "title": metadata["title"],
+            "text": metadata["text"],
+            "source": metadata["source"],
+            "score": max(0.0, min(1.0, 1.0 - distance)),
         })
-
-    # CGP-10: return best first
     passages.sort(key=lambda p: p["score"], reverse=True)
     return passages
 
@@ -99,19 +88,9 @@ def found_rule_ids(reply: str, passages: List[dict]) -> List[str]:
     A rule ID the search didn't find (for example a made-up FIN-099) is never in the list, so the desk
     never shows it as a source.
     """
-    # CGP-11: the set of IDs the search actually returned — O(1) membership checks
     found = {p["rule_id"] for p in passages}
-
-    result = []
-    seen = set()
-
-    # CGP-12/13: walk every ID mention in the reply, in order
-    for match in RULE_ID.finditer(reply):
-        rule_id = match.group()
-        # CGP-13: keep it only if the search found it, and only on its first mention
-        if rule_id in found and rule_id not in seen:
-            result.append(rule_id)
-            seen.add(rule_id)
-
-    # CGP-14: return the filtered, deduplicated, first-mention-ordered list
-    return result
+    kept = []
+    for rule_id in RULE_ID.findall(reply):
+        if rule_id in found and rule_id not in kept:
+            kept.append(rule_id)
+    return kept
