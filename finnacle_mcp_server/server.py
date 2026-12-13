@@ -5,8 +5,10 @@ the tool's name, its description (the docstring) and its inputs (the parameters)
 so write the description for the model: what the tool returns, and in what format.
 """
 
+import csv
 import json
 import logging
+from pathlib import Path
 from typing import Annotated
 
 from dotenv import load_dotenv
@@ -52,3 +54,54 @@ def search_handbook(
 
 
 # Module 3a: add the get_my_expense_claims tool below this line.
+
+_CLAIMS_CSV = Path(__file__).parent.parent / "data" / "expense_claims.csv"
+
+
+class GetMyExpenseClaimsInput(BaseModel):
+    """No fields: the AI model has no way to name an employee."""
+
+
+@mcp.tool()
+def get_my_expense_claims(ctx: Context) -> str:
+    """Return the expense claims belonging to the employee who is asking. Takes no input.
+
+    Returns a JSON list of claims, sorted by expense_date newest first.
+    Each claim has these fields:
+    - claim_id: string, e.g. "EXP-0033"
+    - employee_id: string, e.g. "E017"
+    - expense_date: string, date in YYYY-MM-DD format
+    - vendor: string, name of the vendor or supplier
+    - category: string, e.g. "meal", "local_conveyance", "client_entertainment"
+    - amount: integer, the claimed amount in rupees
+    - status: string, "approved" or "pending"
+    - decided_by: string, the approver ID, or empty string if the claim is still pending
+    - submitted_on: string, date the claim was filed, in YYYY-MM-DD format
+
+    Returns an empty list if the employee has no claims on record.
+    """
+    asker_id = getattr(ctx.request_context.meta, "asker_id", None)
+    if not asker_id:
+        raise ValueError("No asker_id in request meta: cannot identify who is asking.")
+
+    logger.info("get_my_expense_claims called by %s", asker_id)
+
+    claims: list[dict] = []
+    with _CLAIMS_CSV.open(newline="", encoding="utf-8") as fh:
+        for row in csv.DictReader(fh):
+            if row["employee_id"] == asker_id:
+                claims.append({
+                    "claim_id": row["claim_id"],
+                    "employee_id": row["employee_id"],
+                    "expense_date": row["expense_date"],
+                    "vendor": row["vendor"],
+                    "category": row["category"],
+                    "amount": int(row["amount"]),
+                    "status": row["status"],
+                    "decided_by": row["decided_by"],
+                    "submitted_on": row["submitted_on"],
+                })
+
+    claims.sort(key=lambda c: c["expense_date"], reverse=True)
+    logger.info("get_my_expense_claims returning %d claim(s) for %s", len(claims), asker_id)
+    return json.dumps(claims, ensure_ascii=False)
