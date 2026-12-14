@@ -41,9 +41,11 @@ Written for: an interviewer.
 Module 1: My application follows a sequential process. I basically enter a query, handler.py processes it, and gemini_client.py communicates it to the Gemini application. After that, I recieve the response.I have kept the Gemini logic into another file for future changes, without interfering with the other components.
 Module 3a:The question goes to handler.py and it checks the book and asks Gemini for the response.For Module 3a, I developed a tool for making claims, which is part of a small program called an MCP server.This is the common way of providing tools to the AI system. The chat page does not yet use the claims tool since the selector agent appears in Module 3b.
 Module 3b:My question goes from the chat page to handler.py. A guard checks it first, and then an agent takes over. The agent lets Gemini choose which tool it needs, either the handbook search or my expense claims, and Gemini answers from what the tool returns. I kept the guard and the agent separate, so the safety check always runs before the AI. I didn't add memory or follow-up questions, because this module didn't need them.
+Module 6: I didn't add a new part to the app. I added checks around it, called evals, which run the real handler with saved Gemini answers. This way I can test the whole flow after a change without calling Gemini again.
 
 **2.**
 Module 2: I just don't trust what gemini says.It gets matching rules from the company handbook and answers only from those.The rule it uses is showed in the answer.For eg.FIN-001 for meals.It can then be verified.An unknown rule ID that was never obtained by the search like FIN-099 cannot be cited as a source.
+Module 6: I also test it with 14 example cases that each have an expected result, such as which rule should be cited or whether a claim should be approved. The whole run fails if a claim is wrongly approved or another employee's data is shown. I added two of these cases: a normal receipt and a receipt with a hidden instruction.
 
 **3.**
 Module 3a:It can never get the claims of any other employee.This tool does not accept any input. Therefore there is no way for the AI to enter anyone else’s ID.The tool knows from the system who asked for the information, and it only shows the claims belonging to that employee.
@@ -70,6 +72,7 @@ Module 2:Every response requires two queries to Gemini, one to interpret the que
 Module 3a:The claims tool is free since it just reads the file but does not make any calls to Gemini.For eg,E012 has 2 claims while E017 has 1 claim.Token expenses will arise when the agent uses these data in its responses.
 Module 3B:My question "What is the status of my last claim?" took ___ AI calls, ___ tokens and ___ seconds. It usually needs at least two calls: one where Gemini asks for a tool, and one where it writes the answer. So it costs more than a single call. A refused message uses no tokens at all.
 Module 4: Reading one receipt takes one Gemini call, which used ___ tokens and ___ seconds. When I choose "Yes, file it", no AI is called, so the decision costs no tokens.
+Module 6: My eval report shows ___ AI calls, ___ input tokens and ___ output tokens for all the cases, with a median time of ___ seconds per case. The paid estimate is $___, but I use the free tier, so I paid nothing. The times are the ones saved when Gemini's answers were recorded.
 
 **8.**
 Module 1: In Module 1,I made call_gemini(),the call to Gemini,the retries, the token count,and the timings.The chat page, the server, the handler, and the tests were already provided.I did everything in a step-by-step manner (requirements, plan, coding, testing) and added the module-1 tag.The tests resulted in 6 successful ones and 1 skipped.
@@ -78,4 +81,5 @@ Module 3a:In this module I have added get_my_expense_claims which gives my claim
 Module 3b:In Module 3b, I built the guard and the agent. The handler, the tool helpers and the tests were already given. I answered the design questions, approved the requirements and plans, and then the code was written. In this module I agreed with Kiro's suggestions, but in 3a I chose a different sorting date from the one it recommended.
 Module 4: In Module 4, I built `decide_claim()`, which checks three things: the meal limit for the employee's grade, the 30-day deadline, and duplicates. Reading the receipt, the confirm step and the database were already given. I answered the design questions, approved the plans, and then the code was written. Here I agreed with Kiro's suggestions, but in 3a I chose a different sorting date from the one it recommended.
 Module 5: In Module 5, I built four functions in links.py: they sign the manager's links, check them, and record only the first decision. The manager pages, the secret key and the tests were already given. I answered the design questions and approved the plans, and agreed with all of Kiro's suggestions.
+Module 6: In Module 6, I added two eval cases to evals/scenarios.yaml. The test runner, the saved answers and the GitHub workflow were already given. I answered the design question, approved the plans, and agreed with Kiro's suggestion.
 
