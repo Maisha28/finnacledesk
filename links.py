@@ -14,6 +14,8 @@ import hmac
 import re
 import sqlite3
 
+TOKEN = re.compile(r"(EXP-\d+)\.(approve|reject)\.(\d{1,12})\.([0-9a-f]{64})")
+
 
 def sign(payload: str, key: bytes) -> str:
     """The HMAC-SHA256 of payload (as UTF-8) with key, as 64 lower-case hexadecimal characters."""
@@ -35,29 +37,15 @@ def check_token(token: str, key: bytes, now: int) -> tuple[str, str, str]:
     claim_id and decision. Compare signatures with hmac.compare_digest, never with ==, so the
     time taken doesn't reveal how many characters matched.
     """
-    parts = token.split(".")
-    if len(parts) != 4:
-        return ("invalid", "", "")
-
-    claim_id, decision, expiry_str, signature = parts
-
-    if not re.fullmatch(r"EXP-\d+", claim_id):
-        return ("invalid", "", "")
-    if not re.fullmatch(r"approve|reject", decision):
-        return ("invalid", "", "")
-    if not re.fullmatch(r"\d{1,12}", expiry_str):
-        return ("invalid", "", "")
-    if not re.fullmatch(r"[0-9a-f]{64}", signature):
-        return ("invalid", "", "")
-
-    expected = sign(f"{claim_id}.{decision}.{expiry_str}", key)
-    if not hmac.compare_digest(expected, signature):
-        return ("invalid", "", "")
-
-    if now >= int(expiry_str):
-        return ("expired", claim_id, decision)
-
-    return ("ok", claim_id, decision)
+    match = TOKEN.fullmatch(token or "")
+    if not match:
+        return "invalid", "", ""
+    claim_id, decision, expiry, signature = match.groups()
+    if not hmac.compare_digest(sign(f"{claim_id}.{decision}.{expiry}", key), signature):
+        return "invalid", "", ""
+    if now >= int(expiry):
+        return "expired", claim_id, decision
+    return "ok", claim_id, decision
 
 
 def record_decision(conn: sqlite3.Connection, claim_id: str, new_status: str) -> bool:
